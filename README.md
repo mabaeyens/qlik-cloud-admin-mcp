@@ -32,8 +32,16 @@ It demonstrates three things:
 3. **Identity** - the server acts as the person using it, never as an admin service account.
 
 This server complements the official [Qlik MCP Server](https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/QlikMCP/Qlik-MCP-server-tools.htm),
-which covers analytics operations. This one covers admin and governance operations that the
-official server does not expose today.
+which covers analytics operations. This one covers admin and governance operations. At the time of
+writing (v0.4.0) the official server's published tool list did not cover them; check its docs for the
+current state.
+
+The OAuth scopes are user-level only, so despite the admin focus it cannot list all tenant users or spaces
+as an administrator. It sees what your own account sees.
+
+I am not a software engineer. I built this with AI coding assistants (Claude Code). I tested it on one
+Qlik Cloud tenant with two accounts, and not elsewhere. Treat it as a demo and read the code before
+trusting it.
 
 ---
 
@@ -50,7 +58,8 @@ There is no way to elevate, and that is structural rather than a policy:
   machine can mint a token for another identity.
 - Only the `user_default` and `offline_access` scopes are ever requested. No `admin.*` scope is
   requestable, by configuration or otherwise.
-- There is no API key, no client-credentials grant, and no impersonation grant in the codebase.
+- The server never reads an API key or a client secret, even if one is set in the environment, and it
+  has no client-credentials or impersonation grant.
 - A `403` is reported as a permission result. Nothing is retried against a different identity,
   because there is no other identity.
 
@@ -69,6 +78,11 @@ anything, but so a durable credential cannot be minted and echoed into a chat tr
 - A Qlik Cloud account on the tenant
 - The tenant URL and public OAuth client id from your Qlik admin (see below)
 - Claude Desktop
+- Python 3.10 or later (uv installs one; the repo pins 3.13)
+
+Setup commands below are shown for Windows PowerShell. On macOS and Linux the shell equivalents work the
+same way, and the Claude Desktop config file is
+`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS.
 
 qlik-cli is **not** required. Earlier versions shelled out to it; this one talks to the REST
 API directly.
@@ -175,7 +189,7 @@ account; it appears once per account. The tab then tells you it is safe to close
 
 Run `qlikcloud_health` to confirm which account you are signed in as.
 
-To switch accounts, ask to sign in as a different account — `qlikcloud_login` with
+To switch accounts, ask to sign in as a different account: `qlikcloud_login` with
 `switch_account=True` makes Qlik ask which account to use instead of silently reusing whatever
 session your browser already has. Without it, a live Qlik session in the browser signs you
 straight back in as the same account.
@@ -205,7 +219,7 @@ an operation (opening apps, searching fields, listing sheets), prefer those tool
 **Why there is no generic POST, PUT or PATCH.** They were removed in v0.4.0. A model holding an
 unrestricted write verb against a whole tenant is a large blast radius for very little gain, and
 any write worth making is worth a purpose-built tool that can say what it is about to change and
-ask first — which is what `qlikcloud_delete` does. Keeping the surface small has a second
+ask first, which is what `qlikcloud_delete` does. Keeping the surface small has a second
 benefit: MCP clients that ration tool schemas start hiding them behind a search once enough
 servers are connected, and a hidden read tool is one a model can conclude does not exist.
 
@@ -349,8 +363,17 @@ uv run pytest           # unit tests, no network access needed
 uv run server.py        # run the server directly (stdio transport)
 ```
 
-Design documents live in `specs/` (not published). Every behavioural rule in this README is
-backed by a test in `tests/`.
+Design notes are kept locally and are not in this repo. The unit tests in `tests/` cover the auth flow,
+governance rules, pagination, retries and path handling. They run without network access and have not been
+run against every tenant type.
+
+Optional environment variables: `QLIK_LOG_LEVEL` (default `INFO`) and the HTTP timeouts
+`QLIK_HTTP_CONNECT_TIMEOUT`, `QLIK_HTTP_READ_TIMEOUT`, `QLIK_HTTP_WRITE_TIMEOUT` and
+`QLIK_HTTP_POOL_TIMEOUT`. Helper scripts are in `scripts/`: `smoke.py`, `permission_check.py`, and
+`package_skill.sh`. Claude Desktop reads skills from the account, not from disk, so run
+`scripts/package_skill.sh` and upload the zip to use the companion skill there.
+
+To report a problem, open a GitHub issue.
 
 ---
 
@@ -362,4 +385,4 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
