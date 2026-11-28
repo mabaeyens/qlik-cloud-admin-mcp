@@ -39,7 +39,7 @@ current state.
 The OAuth scopes are user-level only, so despite the admin focus it cannot list all tenant users or spaces
 as an administrator. It sees what your own account sees.
 
-I am not a software engineer. I built this with AI coding assistants (Claude Code). I tested it on one
+I am an architect who builds. I build with AI coding assistants (Claude Code), designing, reviewing and testing the result. I tested it on one
 Qlik Cloud tenant with two accounts, and not elsewhere. Treat it as a demo and read the code before
 trusting it.
 
